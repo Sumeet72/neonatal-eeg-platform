@@ -4,6 +4,12 @@ A research prototype for neonatal EEG analysis and seizure-epoch classification 
 
 > **Research-use disclaimer:** This project is not a clinically validated medical device. Its predictions must not be used to diagnose or treat a newborn. Clinical use would require independent external validation, qualified EEG review, and the applicable regulatory process.
 
+## Current status
+
+- **The final combined model has not been trained yet.** The training, verification and app code is ready; see [docs/RUN_GUIDE.md](docs/RUN_GUIDE.md).
+- The October ResNet-18 result below is a reference only. Its Sumit windows had recording-level labels on arbitrary 30-second segments, so it does not meet the combined-dataset requirement.
+- Missing files: [docs/RESOURCES_NEEDED.md](docs/RESOURCES_NEEDED.md). Past runs: [docs/EXPERIMENT_REGISTRY.md](docs/EXPERIMENT_REGISTRY.md).
+
 ## Project overview
 
 The project combines the **Nathan/Helsinki** and **Sumit/O'Toole** datasets as required by the project specification. It processes EEG recordings into 30-second epochs, transforms each epoch into a multi-channel log-power STFT representation, trains classifiers, and evaluates generalization using Leave-One-Subject-Out (LOSO) cross-validation.
