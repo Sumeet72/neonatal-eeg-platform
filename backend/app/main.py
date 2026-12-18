@@ -1,8 +1,8 @@
-import csv, json, os, shutil
+import json, os, secrets
 from pathlib import Path
 from fastapi import FastAPI, Depends, HTTPException, UploadFile, File, Form, status
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -14,8 +14,9 @@ from .schemas import LoginInput, PatientCreate, NoteCreate, PrescriptionCreate
 from .security import hash_password, verify_password, create_access_token, current_user, require_doctor
 from .eeg import parse_eeg_csv, signal_quality, channel_stats, frequency_analysis
 import mne
-from .ml_adapter import run_model, model_status
-from .reports import make_report
+from .ml_adapter import model_status
+from .analysis import fail_interrupted_analyses, router as analysis_router
+from src.pipeline.edf_io import EDFError, inspect_edf
 
 class ParentRegisterInput(BaseModel):
     name: str = Field(min_length=2, max_length=120)
@@ -42,6 +43,7 @@ class ParentRegisterInput(BaseModel):
 app = FastAPI(title=settings.app_name, version="0.1.0")
 origins = [x.strip() for x in settings.frontend_origins.split(",") if x.strip()]
 app.add_middleware(CORSMiddleware, allow_origins=origins, allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
+app.include_router(analysis_router)
 UPLOAD_DIR = Path(settings.upload_dir); REPORT_DIR = Path(settings.report_dir)
 PARENT_BABY_PHOTO_DIR = Path(settings.upload_dir) / "baby_photos"
 PARENT_REPORT_DIR = Path(settings.upload_dir) / "parent_reports"
@@ -50,6 +52,7 @@ UPLOAD_DIR.mkdir(parents=True, exist_ok=True); REPORT_DIR.mkdir(parents=True, ex
 @app.on_event("startup")
 def startup():
     Base.metadata.create_all(bind=engine)
+    fail_interrupted_analyses()
     if settings.seed_demo_user:
         db = SessionLocal()
         try:
@@ -263,10 +266,16 @@ def dashboard(user: User = Depends(current_user), db: Session = Depends(get_db))
     patients = db.scalars(select(Patient).where(Patient.owner_doctor_id == user.id)).all()
     patient_ids = [p.id for p in patients]
     recordings = db.scalars(select(EEGRecording).where(EEGRecording.patient_id.in_(patient_ids))).all() if patient_ids else []
-    analyses = db.scalars(select(AnalysisResult).where(AnalysisResult.recording_id.in_([r.id for r in recordings]))).all() if recordings else []
+    analyses = db.scalars(select(AnalysisResult).where(AnalysisResult.recording_id.in_([r.id for r in recordings])).order_by(AnalysisResult.id)).all() if recordings else []
+    # Count only the latest completed analysis of each recording.
+    latest = {a.recording_id: json.loads(a.results_json)["summary"] for a in analyses if a.status == "completed"}
     return {"role": "doctor", "total_patients": len(patients), "total_recordings": len(recordings),
-            "analyses_completed": sum(1 for a in analyses if a.status == "completed"),
-            "detected_seizure_events": None, "seizure_events_note": "Unavailable until validated model output is integrated",
+            "recordings_analyzed": len(latest),
+            "windows_analyzed": sum(x["windows_scored"] for x in latest.values()),
+            "positive_windows": sum(x["windows_positive"] for x in latest.values()),
+            "negative_windows": sum(x["windows_scored"] - x["windows_positive"] for x in latest.values()),
+            "unusable_windows": sum(x["windows_unusable"] for x in latest.values()),
+            "model": model_status(),
             "recent_patients": [{"id": p.id, "patient_id": p.patient_id, "name": p.name, "age": p.age, "gestational_age": p.gestational_age} for p in patients[-8:]]}
 
 @app.get("/api/patients")
@@ -281,9 +290,8 @@ def patient_dict(p):
 
 @app.post("/api/patients")
 def create_patient(payload: PatientCreate, user: User = Depends(require_doctor), db: Session = Depends(get_db)):
-    if db.scalar(select(Patient).where(Patient.patient_id == payload.patient_id)):
-        raise HTTPException(409, "Patient ID must be unique.")
-    p = Patient(**payload.model_dump(), owner_doctor_id=user.id)
+    # The server creates the ID; the unique column guards against a collision.
+    p = Patient(**payload.model_dump(), patient_id=f"NB-{secrets.token_hex(4).upper()}", owner_doctor_id=user.id)
     db.add(p); db.commit(); db.refresh(p)
     return patient_dict(p)
 
@@ -323,7 +331,7 @@ def load_matrix(recording: EEGRecording):
         try:
             raw = mne.io.read_raw_edf(str(path), preload=True, verbose="ERROR")
             channels = list(raw.ch_names)
-            matrix = raw.get_data().T  # (samples, channels)
+            matrix = raw.get_data().T * 1e6  # volts to microvolts; (samples, channels)
             if matrix.size == 0 or not channels:
                 raise HTTPException(status_code=400, detail="The EDF file contains no usable signals.")
             return channels, matrix
@@ -361,39 +369,31 @@ async def upload_eeg(
     if extension not in {".csv", ".tsv", ".edf"}:
         raise HTTPException(status_code=400, detail="Unsupported file format. Upload a CSV, TSV, or EDF file.")
 
-    content = await file.read()
-    max_bytes = settings.max_upload_size_mb * 1024 * 1024
-    if not content:
-        raise HTTPException(status_code=400, detail="The selected file is empty.")
-    if len(content) > max_bytes:
-        raise HTTPException(status_code=413, detail=f"File exceeds the {settings.max_upload_size_mb} MB upload limit.")
-
     # A unique server-side filename prevents overwriting an earlier upload.
     destination = UPLOAD_DIR / f"patient{patient.id}_{os.urandom(8).hex()}{extension}"
-    destination.write_bytes(content)
-
+    max_bytes = settings.max_upload_size_mb * 1024 * 1024
     try:
-        if extension == ".edf":
-            raw = None
-            try:
-                raw = mne.io.read_raw_edf(str(destination), preload=True, verbose="ERROR")
-                channels = list(raw.ch_names)
-                matrix = raw.get_data().T
-                detected_rate = float(raw.info["sfreq"])
-                sample_count = int(raw.n_times)
-                duration = sample_count / detected_rate if detected_rate > 0 else None
-            except Exception as exc:
-                raise HTTPException(status_code=400, detail=f"The EDF file could not be read: {exc}")
-            finally:
-                if raw is not None:
-                    raw.close()
+        size = 0
+        with destination.open("wb") as handle:
+            while chunk := await file.read(1024 * 1024):
+                size += len(chunk)
+                if size > max_bytes:
+                    raise HTTPException(status_code=413, detail=f"File exceeds the {settings.max_upload_size_mb} MB upload limit.")
+                handle.write(chunk)
+        if not size:
+            raise HTTPException(status_code=400, detail="The selected file is empty.")
 
-            if not channels or matrix.size == 0:
-                raise HTTPException(status_code=400, detail="The EDF file contains no usable signals.")
-            stored_sampling_rate = detected_rate
-            time_col_detected = False
+        if extension == ".edf":
+            try:
+                info = inspect_edf(destination)
+            except EDFError as exc:
+                raise HTTPException(status_code=400, detail={"code": exc.code, "message": exc.message})
+            channels, stored_sampling_rate = info["channels"], info["sampling_rate"]
+            sample_count, duration = info["sample_count"], info["duration_seconds"]
+            time_col_detected, quality = False, None
         else:
-            channels, matrix, time_col = parse_eeg_csv(content)
+            channels, matrix, time_col = parse_eeg_csv(destination.read_bytes())
+            quality = signal_quality(matrix, channels)
             if sampling_rate is not None and sampling_rate <= 0:
                 raise HTTPException(status_code=400, detail="Sampling rate must be greater than zero.")
             stored_sampling_rate = sampling_rate
@@ -418,8 +418,9 @@ async def upload_eeg(
             "recording": recording_dict(rec),
             "upload_status": "validated",
             "time_column_detected": time_col_detected,
-            "signal_quality": signal_quality(matrix, channels),
-            "message": "Recording uploaded and basic signal checks completed. No seizure-detection model has been run.",
+            "signal_quality": quality,
+            "can_analyze": extension == ".edf",
+            "message": "Recording uploaded and checked. No seizure-detection model has been run yet.",
         }
     except Exception:
         db.rollback()
@@ -435,27 +436,6 @@ def get_recording(recording_id: int, user: User = Depends(require_doctor), db: S
     if not p or p.owner_doctor_id != user.id: raise HTTPException(403, "Not authorized")
     channels, matrix = load_matrix(r)
     return {**recording_dict(r), "signal_quality": signal_quality(matrix, channels)}
-
-@app.get("/api/analysis/{recording_id}")
-def get_analysis(recording_id: int, user: User = Depends(require_doctor), db: Session = Depends(get_db)):
-    r = db.get(EEGRecording, recording_id)
-    if not r: raise HTTPException(404, "Recording not found")
-    p = db.get(Patient, r.patient_id)
-    if not p or p.owner_doctor_id != user.id: raise HTTPException(403, "Not authorized")
-    result = db.scalar(select(AnalysisResult).where(AnalysisResult.recording_id == r.id).order_by(AnalysisResult.created_at.desc()))
-    return {"recording": recording_dict(r), "analysis": json.loads(result.results_json) if result else run_model(),
-            "status": result.status if result else model_status()["status"], "events": [], "events_note": "Not available from current model."}
-
-@app.post("/api/analysis/{recording_id}/run")
-def run_analysis(recording_id: int, user: User = Depends(require_doctor), db: Session = Depends(get_db)):
-    r = db.get(EEGRecording, recording_id)
-    if not r: raise HTTPException(404, "Recording not found")
-    p = db.get(Patient, r.patient_id)
-    if not p or p.owner_doctor_id != user.id: raise HTTPException(403, "Not authorized")
-    output = run_model()
-    result = AnalysisResult(recording_id=r.id, threshold=0.5, status=output["status"], results_json=json.dumps(output))
-    db.add(result); db.commit()
-    return {"analysis_id": result.id, **output}
 
 @app.get("/api/analysis/{recording_id}/channels")
 def channel_list(recording_id: int, user: User = Depends(require_doctor), db: Session = Depends(get_db)):
@@ -475,8 +455,8 @@ def get_channel(recording_id: int, channel: str, user: User = Depends(require_do
     channels, matrix = load_matrix(r)
     return channel_stats(matrix, channels, channel)
 
-@app.get("/api/analysis/{recording_id}/spectrogram")
-def get_spectrogram(recording_id: int, channel: str, sampling_rate: float | None = None,
+@app.get("/api/analysis/{recording_id}/frequency")
+def get_frequency(recording_id: int, channel: str, sampling_rate: float | None = None,
                     user: User = Depends(require_doctor), db: Session = Depends(get_db)):
     r = db.get(EEGRecording, recording_id)
     if not r: raise HTTPException(404, "Recording not found")
@@ -529,19 +509,6 @@ def list_prescriptions(patient_id: int, user: User = Depends(require_doctor), db
     rows = db.scalars(select(Prescription).where(Prescription.patient_id == patient_id)).all()
     return [{"id": x.id, "medicine": x.medicine, "dosage": x.dosage, "frequency": x.frequency, "duration": x.duration, "instructions": x.instructions, "confirmed": x.confirmed} for x in rows]
 
-@app.post("/api/reports/generate")
-def generate_report(recording_id: int, user: User = Depends(require_doctor), db: Session = Depends(get_db)):
-    r = db.get(EEGRecording, recording_id)
-    if not r: raise HTTPException(404, "Recording not found")
-    p = db.get(Patient, r.patient_id)
-    if not p or p.owner_doctor_id != user.id: raise HTTPException(403, "Not authorized")
-    status = model_status()["status"]
-    path = (REPORT_DIR / f"report_{p.id}_{r.id}.pdf").resolve()
-    make_report(str(path), patient_dict(p), {**recording_dict(r), "channels": json.loads(r.channels_json)}, status, user.name)
-    report = Report(patient_id=p.id, recording_id=r.id, doctor_id=user.id, pdf_path=str(path))
-    db.add(report); db.commit(); db.refresh(report)
-    return {"report_id": report.id, "download_url": f"/api/reports/{report.id}/download", "status": "generated_with_unavailable_model_outputs"}
-
 @app.get("/api/reports")
 def list_reports(user: User = Depends(require_doctor), db: Session = Depends(get_db)):
     patient_ids = [p.id for p in db.scalars(select(Patient).where(Patient.owner_doctor_id == user.id)).all()]
@@ -558,23 +525,3 @@ def download_report(report_id: int, user: User = Depends(require_doctor), db: Se
     if not Path(r.pdf_path).exists(): raise HTTPException(404, "PDF file missing")
     return FileResponse(r.pdf_path, media_type="application/pdf", filename=f"neonatal_eeg_report_{report_id}.pdf")
 
-@app.get("/api/analysis/{recording_id}/export.json")
-def export_json(recording_id: int, user: User = Depends(require_doctor), db: Session = Depends(get_db)):
-    r = db.get(EEGRecording, recording_id)
-    if not r: raise HTTPException(404, "Recording not found")
-    p = db.get(Patient, r.patient_id)
-    if not p or p.owner_doctor_id != user.id: raise HTTPException(403, "Not authorized")
-    return {"recording": recording_dict(r), "analysis": run_model(), "seizure_events": [], "note": "Events unavailable from current model."}
-
-@app.get("/api/analysis/{recording_id}/export.csv")
-def export_csv(recording_id: int, user: User = Depends(require_doctor), db: Session = Depends(get_db)):
-    r = db.get(EEGRecording, recording_id)
-    if not r: raise HTTPException(404, "Recording not found")
-    p = db.get(Patient, r.patient_id)
-    if not p or p.owner_doctor_id != user.id: raise HTTPException(403, "Not authorized")
-    channels, matrix = load_matrix(r)
-    import io
-    out = io.StringIO(); writer = csv.writer(out); writer.writerow(channels)
-    for row in matrix[:100000]: writer.writerow(["" if not __import__("math").isfinite(float(v)) else float(v) for v in row])
-    out.seek(0)
-    return StreamingResponse(iter([out.getvalue()]), media_type="text/csv", headers={"Content-Disposition": f'attachment; filename="recording_{recording_id}_channels.csv"'})

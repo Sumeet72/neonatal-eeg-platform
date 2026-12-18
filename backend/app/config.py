@@ -1,3 +1,5 @@
+import logging
+import secrets
 from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -26,7 +28,7 @@ class Settings(BaseSettings):
     report_dir: str = str(BACKEND_DIR / "reports")
 
     # Maximum upload size
-    max_upload_size_mb: int = 100
+    max_upload_size_mb: int = 500
 
     # Demo account creation
     seed_demo_user: bool = False
@@ -44,3 +46,9 @@ class Settings(BaseSettings):
 
 
 settings = Settings()
+
+# The placeholder is public, so never sign with it. A random secret is safe but
+# signs everyone out on restart; set JWT_SECRET in .env to avoid that.
+if settings.jwt_secret.startswith("replace-this") or len(settings.jwt_secret) < 32:
+    settings.jwt_secret = secrets.token_urlsafe(48)
+    logging.getLogger("neuroai").warning("JWT_SECRET is not set; using a temporary one.")

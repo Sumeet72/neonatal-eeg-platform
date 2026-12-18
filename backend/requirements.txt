@@ -13,3 +13,6 @@ pandas>=2.2
 reportlab>=4.2
 psycopg[binary]>=3.2
 email-validator>=2.2
+mne>=1.8
+torch>=2.4
+torchvision>=0.19
