@@ -302,3 +302,33 @@ tbody tr:hover { background: #fbfcff; }
 .parent-report-details span, .parent-report-details small { color:#7b8dab; font-size:12px; overflow-wrap:anywhere; }
 .parent-report-details p { margin:4px 0 0; color:#526b91; font-size:13px; white-space:pre-wrap; }
 @media(max-width:640px) { .parent-report-row { align-items:flex-start; flex-wrap:wrap; } .parent-report-row .secondary-button { margin-left:59px; } .parent-report-list-heading { align-items:flex-start; } }
+
+/* Research pages */
+.landing { max-width: 1040px; margin: 0 auto; padding: 24px; }
+.landing-top, .button-row, .legend, .controls, .channel-picks { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.landing-top { justify-content: space-between; margin-bottom: 20px; }
+.landing .hero-banner h1 { max-width: 17ch; }
+.plain-list { padding-left: 20px; line-height: 1.7; }
+.headline { font-size: 18px; font-weight: 600; }
+.legend { gap: 16px; font-size: 13px; color: #51658b; margin-top: 6px; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin: 0 5px; vertical-align: -2px; }
+.readout { min-height: 20px; font-variant-numeric: tabular-nums; }
+.controls { align-items: end; gap: 18px; margin: 12px 0; }
+.controls label { display: grid; gap: 5px; margin: 0; }
+.controls label:first-child { flex: 1 1 260px; }
+.controls input[type="range"] { width: 100%; padding: 0; }
+.channel-picks label { display: inline-flex; align-items: center; gap: 5px; margin: 0; }
+.channel-picks input { width: auto; margin: 0; }
+.axis-title { margin: 0 0 2px; font-size: 13px; color: #51658b; }
+.inline-form { margin-top: 18px; }
+.inline-form input { flex: 1 1 220px; width: auto; }
+.tall { max-height: 360px; overflow: auto; }
+.content-card canvas { display: block; max-width: 100%; }
+.content-card details { margin-top: 16px; }
+.content-card summary { cursor: pointer; }
+.curves { display: flex; flex-wrap: wrap; gap: 24px; }
+.curve { flex: 1 1 260px; max-width: 360px; margin: 16px 0 0; }
+.curve figcaption { font-weight: 600; }
+progress { width: 100%; }
+
+.notice-box + .stats-grid, .message + .stats-grid { margin-top: 18px; }

@@ -1,7 +1,8 @@
 import React, { useState } from "react";
 import "./style.css";
-
-const API_URL = "http://127.0.0.1:8000/api";
+import { API_URL, API_ORIGIN } from "./api";
+import DoctorApp from "./research/DoctorApp";
+import Landing from "./research/Landing";
 
 function readableApiError(detail, fallback = "Something went wrong. Please try again.") {
   if (typeof detail === "string" && detail.trim()) return detail;
@@ -22,7 +23,11 @@ function readableApiError(detail, fallback = "Something went wrong. Please try a
 }
 export default function App() {
   const [mode, setMode] = useState("");
-  const [page, setPage] = useState("login");
+  // A saved session opens its own home page; new visitors see the project page.
+  const [page, setPage] = useState(() => {
+    const saved = localStorage.getItem("neuroai_token") && localStorage.getItem("neuroai_role");
+    return saved || "landing";
+  });
   const [pageHistory, setPageHistory] = useState([]);
 
   // Track internal navigation so Back returns to the actual previous page.
@@ -30,9 +35,6 @@ export default function App() {
     if (nextPage !== page) {
       setPageHistory((history) => [...history, page]);
       setPage(nextPage);
-    }
-    if (nextPage === "upload") {
-      loadPatients();
     }
   }
 
@@ -57,10 +59,6 @@ export default function App() {
   );
   const [user, setUser] = useState(null);
 
-  const [patients, setPatients] = useState([]);
-  const [selectedPatientId, setSelectedPatientId] = useState("");
-  const [selectedFile, setSelectedFile] = useState(null);
-  const [eegData, setEegData] = useState(null);
   const [babyProfiles, setBabyProfiles] = useState([]);
   const [babyPhotoPreview, setBabyPhotoPreview] = useState("");
   const [babyFormMessage, setBabyFormMessage] = useState("");
@@ -208,94 +206,8 @@ export default function App() {
     setEmail("");
     setPassword("");
     setMode("");
-    setPatients([]);
-    setEegData(null);
     setPageHistory([]);
     setPage("login");
-  }
-
-  async function loadPatients() {
-    setLoading(true);
-    setMessage("");
-
-    try {
-      const response = await fetch(`${API_URL}/patients`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(readableApiError(data.detail ?? data, "Unable to load patients."));
-      }
-
-      setPatients(Array.isArray(data) ? data : data.items || []);
-    } catch (error) {
-      setMessage(readableApiError(error?.message, "Patient data could not be loaded."));
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  async function uploadEEG(event) {
-    event.preventDefault();
-
-    if (!selectedPatientId) {
-      setMessage("Please select a patient before uploading the EEG.");
-      return;
-    }
-
-    if (!selectedFile) {
-      setMessage("Please select an EEG file first.");
-      return;
-    }
-
-    const formData = new FormData();
-    // IMPORTANT: backend expects Patient.id (internal numeric database ID),
-    // not Patient.patient_id (the human-readable identifier).
-    formData.append("patient_id", String(selectedPatientId));
-    formData.append("file", selectedFile);
-
-    setLoading(true);
-    setMessage("");
-    setEegData(null);
-
-    try {
-      const response = await fetch(`${API_URL}/eeg/upload`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-        body: formData,
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          readableApiError(data.detail ?? data, "EEG upload failed.")
-        );
-      }
-
-      setEegData(data);
-      const patient = patients.find(
-        (item) => String(item.id) === String(selectedPatientId)
-      );
-      setMessage(
-        `EEG uploaded successfully for ${patient?.name || `patient ${selectedPatientId}`}.`
-      );
-    } catch (error) {
-      setMessage(
-        readableApiError(
-          error?.message,
-          "Unable to upload the EEG recording."
-        )
-      );
-    } finally {
-      setLoading(false);
-    }
   }
 
   async function loadBabyProfiles() {
@@ -308,7 +220,7 @@ export default function App() {
       const withPhotos = await Promise.all(items.map(async (baby) => {
         if (!baby.photo_url) return baby;
         try {
-          const photoResponse = await fetch(`http://127.0.0.1:8000${baby.photo_url}`, { headers: { Authorization: `Bearer ${token}` } });
+          const photoResponse = await fetch(`${API_ORIGIN}${baby.photo_url}`, { headers: { Authorization: `Bearer ${token}` } });
           if (!photoResponse.ok) return baby;
           const blob = await photoResponse.blob();
           return { ...baby, photo_data_url: URL.createObjectURL(blob) };
@@ -379,6 +291,8 @@ export default function App() {
       const link = document.createElement("a"); link.href = url; link.download = report.original_filename || `report-${report.id}`; document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url);
     } catch (error) { setReportMessage(readableApiError(error?.message, "Unable to download report.")); }
   }
+
+  if (page === "landing") return <Landing onEnter={() => setPage("login")} />;
 
   if (!token || !role || page === "login") {
     return (
@@ -775,381 +689,7 @@ export default function App() {
   }
 
   if (role === "doctor") {
-    return (
-      <div className="app-shell">
-        <aside className="sidebar">
-          <div className="brand sidebar-brand">
-            <span className="brand-icon">N</span>
-            <span>
-              NeuroAI<span className="brand-dot">.</span>
-            </span>
-          </div>
-
-          <div className="sidebar-label">
-            CLINICAL WORKSPACE
-          </div>
-
-          <button
-            className={`nav-item ${
-              page === "doctor" ? "active" : ""
-            }`}
-            onClick={() => navigateTo("doctor")}
-          >
-            ▦ &nbsp; Dashboard
-          </button>
-
-          <button
-            className="nav-item"
-            onClick={() => {
-              navigateTo("patients");
-              loadPatients();
-            }}
-          >
-            ♙ &nbsp; Patients
-          </button>
-
-          <button
-            className="nav-item"
-            onClick={() => navigateTo("upload")}
-          >
-            〰 &nbsp; EEG Upload
-          </button>
-
-          <button
-            className="nav-item"
-            onClick={() => navigateTo("reports")}
-          >
-            ▤ &nbsp; Reports
-          </button>
-
-          <div className="sidebar-bottom">
-            <button
-              className="nav-item"
-              onClick={logout}
-            >
-              ↪ &nbsp; Log out
-            </button>
-          </div>
-        </aside>
-
-        <main className="main-content">
-          <header className="topbar">
-            <div>
-              <span className="eyebrow">
-                CLINICAL WORKSPACE
-              </span>
-              <h1>Good evening, Doctor 👋</h1>
-              <p className="muted">
-                Welcome back to your neonatal EEG dashboard.
-              </p>
-            </div>
-
-            <div className="avatar">D</div>
-          </header>
-
-          <div className="page-back-row">
-            <button type="button" className="back-button" onClick={goBack}>
-              ← Back
-            </button>
-          </div>
-
-          {message && (
-            <div className="message">{message}</div>
-          )}
-
-          {page === "doctor" && (
-            <>
-              <section className="hero-banner doctor-banner">
-                <div>
-                  <span className="eyebrow">
-                    NEUROAI OVERVIEW
-                  </span>
-
-                  <h2>
-                    Clinical insights,
-                    <br />
-                    thoughtfully organized.
-                  </h2>
-
-                  <p>
-                    Review recordings and manage patient
-                    information from one workspace.
-                  </p>
-
-                  <button
-                    className="primary-button compact"
-                    onClick={() => navigateTo("upload")}
-                  >
-                    Upload EEG recording →
-                  </button>
-                </div>
-
-                <div className="hero-symbol">〰</div>
-              </section>
-
-              <section className="stats-grid">
-                <div className="stat-card">
-                  <span className="stat-icon blue-icon">
-                    ♙
-                  </span>
-                  <span>Total patients</span>
-                  <strong>—</strong>
-                  <small>Load patient records to view totals.</small>
-                </div>
-
-                <div className="stat-card">
-                  <span className="stat-icon pink-icon">
-                    〰
-                  </span>
-                  <span>EEG recordings</span>
-                  <strong>—</strong>
-                  <small>Recording totals are not loaded.</small>
-                </div>
-
-                <div className="stat-card">
-                  <span className="stat-icon blue-icon">
-                    ▤
-                  </span>
-                  <span>Completed analyses</span>
-                  <strong>—</strong>
-                  <small>
-                    Requires actual analysis records.
-                  </small>
-                </div>
-
-                <div className="stat-card">
-                  <span className="stat-icon pink-icon">
-                    ♡
-                  </span>
-                  <span>Seizure events</span>
-                  <strong>—</strong>
-                  <small>
-                    Not available from the current model.
-                  </small>
-                </div>
-              </section>
-
-              <section className="content-card">
-                <div className="section-heading">
-                  <div>
-                    <h2>Quick actions</h2>
-                    <p>
-                      Continue with a clinical workflow.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="quick-actions">
-                  <button
-                    className="action-card"
-                    onClick={() => {
-                      navigateTo("patients");
-                      loadPatients();
-                    }}
-                  >
-                    <span className="action-icon">♙</span>
-                    <strong>View patients</strong>
-                    <small>Open patient records</small>
-                  </button>
-
-                  <button
-                    className="action-card"
-                    onClick={() => navigateTo("upload")}
-                  >
-                    <span className="action-icon">〰</span>
-                    <strong>Upload EEG</strong>
-                    <small>Choose a CSV recording</small>
-                  </button>
-
-                  <button
-                    className="action-card"
-                    onClick={() => navigateTo("reports")}
-                  >
-                    <span className="action-icon">▤</span>
-                    <strong>Reports</strong>
-                    <small>Review available reports</small>
-                  </button>
-                </div>
-              </section>
-
-              <section className="content-card">
-                <h2>Scientific integrity</h2>
-                <p>
-                  Seizure predictions, confidence scores,
-                  and localization are not displayed unless
-                  the connected model actually provides
-                  them.
-                </p>
-                <div className="notice-box">
-                  AI-assisted clinical support only. All
-                  results require appropriate clinical
-                  review.
-                </div>
-              </section>
-            </>
-          )}
-
-          {page === "patients" && (
-            <section className="content-card">
-              <h2>Patient records</h2>
-              <p>
-                Records returned by the backend are shown
-                below.
-              </p>
-
-              {patients.length === 0 ? (
-                <div className="empty-state">
-                  <span>♙</span>
-                  <strong>No patient records loaded</strong>
-                  <p>
-                    Check the backend patient endpoint and
-                    your account permissions.
-                  </p>
-                </div>
-              ) : (
-                <div className="table-wrap">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Patient</th>
-                        <th>Patient ID</th>
-                        <th>Details</th>
-                      </tr>
-                    </thead>
-
-                    <tbody>
-                      {patients.map((patient, index) => (
-                        <tr key={patient.id || index}>
-                          <td>
-                            {patient.name ||
-                              patient.full_name ||
-                              "Unnamed patient"}
-                          </td>
-                          <td>
-                            {patient.patient_id ||
-                              patient.id ||
-                              "—"}
-                          </td>
-                          <td>
-                            {patient.age
-                              ? `${patient.age} days`
-                              : "—"}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </section>
-          )}
-
-          {page === "upload" && (
-            <section className="content-card">
-              <span className="eyebrow">EEG WORKSPACE</span>
-              <h2>Upload EEG recording</h2>
-              <p>
-                Choose the patient first, then select an EDF, CSV, or TSV recording.
-              </p>
-
-              <form onSubmit={uploadEEG}>
-                <label htmlFor="patient-select">Select patient</label>
-                <select
-                  id="patient-select"
-                  value={selectedPatientId}
-                  onChange={(event) => setSelectedPatientId(event.target.value)}
-                  required
-                >
-                  <option value="">-- Choose a patient --</option>
-                  {patients.map((patient) => (
-                    <option key={patient.id} value={patient.id}>
-                      {patient.name || patient.full_name || "Unnamed patient"} — ID: {patient.patient_id || patient.id}
-                    </option>
-                  ))}
-                </select>
-
-                {patients.length === 0 && (
-                  <div className="notice-box">
-                    No patients loaded. Create a patient first or click the button below.
-                    <button
-                      type="button"
-                      className="primary-button compact"
-                      disabled={loading}
-                      onClick={loadPatients}
-                    >
-                      Refresh patients
-                    </button>
-                  </div>
-                )}
-
-                <label htmlFor="eeg-file">
-                  EEG recording (EDF, CSV, or TSV)
-                </label>
-
-                <input
-                  id="eeg-file"
-                  type="file"
-                  accept=".edf,.csv,.tsv"
-                  required
-                  onChange={(event) =>
-                    setSelectedFile(event.target.files?.[0] || null)
-                  }
-                />
-
-                {selectedFile && (
-                  <p className="file-info">
-                    Selected: {selectedFile.name}
-                  </p>
-                )}
-
-                <button
-                  className="primary-button compact"
-                  disabled={loading}
-                  type="submit"
-                >
-                  {loading
-                    ? "Uploading..."
-                    : "Upload recording"}
-                </button>
-              </form>
-
-              {eegData && (
-                <div className="notice-box">
-                  <strong>Server response</strong>
-                  <pre className="response-json">
-                    {JSON.stringify(eegData, null, 2)}
-                  </pre>
-                </div>
-              )}
-
-              <p className="disclaimer">
-                Uploading a file does not by itself produce
-                a validated seizure diagnosis.
-              </p>
-            </section>
-          )}
-
-          {page === "reports" && (
-            <section className="content-card">
-              <h2>Clinical reports</h2>
-              <p>
-                Report generation and retrieval depend on
-                the backend report endpoints.
-              </p>
-
-              <div className="empty-state">
-                <span>▤</span>
-                <strong>No reports loaded</strong>
-                <p>
-                  Generate or retrieve reports through the
-                  configured backend.
-                </p>
-              </div>
-            </section>
-          )}
-        </main>
-      </div>
-    );
+    return <DoctorApp token={token} onLogout={logout} />;
   }
 
   return (
