@@ -1,6 +1,3 @@
-import mne
-
-
 COMMON_CHANNELS = [
     "F3",
     "F4",
