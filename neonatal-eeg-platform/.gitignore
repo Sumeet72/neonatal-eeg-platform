@@ -1,0 +1,64 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Node
+node_modules/
+dist/
+build/
+
+# Local databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Medical data
+backend/uploads/*
+backend/reports/*
+uploads/
+reports/
+
+# Logs
+*.log
+
+# Editor
+.vscode/
+# Research outputs and EEG-derived data
+results/
+data/raw/
+data/processed/
+
+# Large archives
+*.zip
+
+# EEG recordings
+*.edf
+*.bdf
+*.fif
+
+# Model weights and derived caches
+*.pt
+*.pth
+*.ckpt
+*.npy
+*.npz
+*.pkl
+*.parquet
+
+# Local backup files
+*.bak
+*.before_*.bak
+
+# One-click runner
+.original_project.txt
+logs/
+.training.lock
+demo_synthetic.edf
+backend/.env

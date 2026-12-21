@@ -1,0 +1,119 @@
+DEMO DATA - COPY AND PASTE INTO THE WEBSITE
+Everything here is invented. Do not mix it with real patient details.
+
+For email addresses, use your own. With Gmail you can add +doctor or +parent before
+the @ (yourname+doctor@gmail.com), and all mail still reaches you.
+Until email is set up, the 6-digit codes appear in the black window.
+Choose your own passwords: at least 8 characters, with a letter and a number.
+
+
+QUICK WAY: in START.bat choose 6. It makes an approved doctor and a parent with both
+babies, already linked. Then start at number 4 below.
+
+
+1. DOCTOR ACCOUNT
+Full name:                    Dr Meera Iyer
+Phone:                        India, 98765 43210
+Medical registration number:  DEMO-12345
+Specialty:                    Neonatology
+Qualification:                MBBS, MD (demo)
+Clinic or hospital:           Sample Newborn Clinic
+Clinic address:               12 Demo Road, Patiala
+Then sign in as administrator > Doctor Approval > Approve.
+
+
+2. PARENT ACCOUNT
+Full name:                    Asha Rao
+Phone:                        India, 98765 43211
+
+
+3. BABIES (parent > My Babies > Add a baby)
+                              FIRST BABY               SECOND BABY
+Baby name                     Aarav                    Meera
+Date of birth                 1 December 2026          5 December 2026
+Gender                        Male                     Female
+Relationship                  Mother                   Mother
+Weeks + extra days            38 + 2                   36 + 4
+Birth weight, kg              2.85                     2.40
+Length, cm                    48                       46
+Head circumference, cm        34                       32.5
+Birth type                    Caesarean section        Vaginal delivery
+After birth                   NICU admission           Special care nursery
+Hospital                      Sample Newborn Clinic    Sample Newborn Clinic
+Allergies                     None known               None known
+
+Medical history for Aarav:
+Brief jerking movements of the left arm were noticed soon after birth.
+
+Then open the baby, choose Dr Meera Iyer, tick the permission box and send.
+Reason: Please review the earlier EEG and advise on follow-up.
+
+
+4. PARENT'S DOCUMENTS (parent > EEG Reports > Your own documents)
+Upload the files from the folder "2 Reports for parent".
+
+
+5. EEG (doctor > Patients > Accept, then Upload EEG)
+Start with EEG_2_Aarav_one_burst_10min.edf > Run seizure analysis > Write report.
+The signals are made by a computer. They are for showing the screens, not for
+judging whether the model is right, so do not quote their scores as results.
+
+
+6. DOCTOR'S REPORT
+Clinical observations:
+The baby was asleep for most of the recording and moved twice. No unusual movements
+were seen during the test. (Demo text)
+
+Doctor's interpretation:
+The parts marked by the software were reviewed by eye. Rhythmic activity is seen on
+the left side and needs follow-up. The background activity is continuous. (Demo text)
+
+Recommendations:
+Repeat the EEG in two weeks. Keep a note of any unusual movements with the date and
+time, and bring it to the next visit. (Demo text)
+
+
+7. CARE NOTE (doctor > Patients > open the baby > Care notes)
+Feeding and weight gain discussed with the mother. Review again after the next EEG.
+
+
+8. MESSAGES
+Parent:  Thank you doctor. What does "rhythmic activity" mean in the report?
+Doctor:  It is a pattern that repeats regularly. I will explain it in our video call.
+Parent:  Should I bring the old reports to the visit?
+Doctor:  Yes, please. You can also upload them here under EEG Reports.
+
+
+9. ALERT (doctor > Care & Alerts)
+Priority:      Important
+Reason:        Please book a follow-up visit
+Instructions:  Choose a time this week under Appointments and bring the earlier reports.
+
+
+10. PRESCRIPTION (doctor > Care & Alerts > Prescriptions)
+Medicine:      Demo medicine (not a real medicine)
+Dose:          Demo dose
+Route:         Oral
+How often:     Twice a day
+For how long:  5 days
+Precautions:   Demo only. Do not give this to anyone.
+
+REMINDER (after issuing the prescription)
+Times each day:  08:00, 20:00
+
+
+11. APPOINTMENT
+Doctor first: Appointments > Your availability > Monday to Friday, 10:00 to 13:00.
+Parent: Appointments > Video consultation, 30 minutes > choose a free time.
+Note:  Discuss the EEG report
+
+
+12. WORD ASSISTANT (parent)
+What does amplitude mean?
+What does background activity mean?
+How much medicine should I give?      (it should refuse and send you to the doctor)
+
+
+13. ERROR MESSAGES (good to show in the demo)
+Upload the files from "3 Wrong files to show errors" as the doctor. Each one is
+refused with a clear reason.

@@ -1,0 +1,80 @@
+NEONATAL EEG PROJECT - START HERE
+
+Everything is in this one folder and opens from one file: START.bat
+
+  1  Open the website
+  2  Show model accuracy
+  3  Make the results report (Word)
+  4  Train or check the models
+  5  Save the project to GitHub
+  6  Create demo accounts (doctor, parent and babies)
+  7  Start the phone app (doctors, parents, administrator)
+  0  Close
+
+FIRST TIME
+1. Extract the zip. Do not delete your earlier folders yet. Your trained models,
+   accounts, settings and uploaded files are copied from them by themselves.
+2. Double-click START.bat and press Enter. If the free database (MongoDB) is
+   missing, it offers to install it. Type y.
+3. If there is no administrator yet, it asks you to create that login.
+   The administrator approves doctors. Keep the black window open.
+
+QUICK DEMO
+Choose 6, or answer y when option 1 offers it. You choose one password, and get an
+approved doctor and a parent with two babies, already linked:
+   doctor.demo@example.com      parent.demo@example.com
+
+TRY THE WEBSITE WITH YOUR OWN ACCOUNTS
+Use a different email address for each person, and a private browser window for
+the second one.
+   a. Doctor: Create an account > I am a doctor. The 6-digit code appears in the
+      black window until you set up email.
+   b. Administrator: sign in > Doctor Approval > Approve.
+   c. Parent: create an account, add a baby, choose the doctor, send the request.
+   d. Doctor: Patients > Accept. Then Upload EEG > demo_synthetic.edf >
+      Run seizure analysis > Write report > fill in three parts > approve.
+   e. Doctor: Appointments > Your availability, so that parents can book.
+   f. Parent: read the report, send a message, book an appointment.
+   demo_synthetic.edf is artificial, so its scores mean nothing.
+
+PHONE APP (option 7)
+   Smily's NeuroAI app, now connected to this website's server. It does
+   everything the website does except video calls, for doctors, parents
+   and the administrator.
+   Once only:
+     - On the laptop, install Node.js (the LTS button on nodejs.org).
+     - On the Android phone, install "Expo Go" from the Play Store.
+   Each time:
+     1. Phone and laptop on the same home or hotspot Wi-Fi.
+     2. Choose 7. If Windows asks about the firewall, press Allow
+        (private networks only).
+     3. The black window prints "Server for the phone app: http://...".
+        A second window opens and shows a QR code after a minute.
+     4. Scan the QR code with Expo Go. In the app, type the server address
+        from step 3, then your email and website password. "Create an
+        account" and "Forgot password?" work in the app too.
+   Video calls still open on the website on the laptop: a phone can use the
+   camera only on an https address, which this home setup does not have.
+   Do not use this on public Wi-Fi (college, cafe).
+
+SAVE TO GITHUB
+Choose 5. It sends this folder to a separate branch called final-platform and
+asks before sending. Your main branch is not changed. Passwords, patient files,
+EEG recordings and the database stay on your computer.
+
+REAL EMAIL (optional)
+   Open backend\.env in Notepad. For Gmail, turn on 2-step verification, create an
+   "app password" in your Google account, then fill in and save:
+     SMTP_HOST=smtp.gmail.com
+     SMTP_USER=your address
+     SMTP_PASSWORD=the app password
+     SMTP_FROM=your address
+   Start the website again. Never send this file to anyone.
+
+KEEP your first project folder on the Desktop (OneDrive\Desktop\neonatal-eeg-platform).
+It holds Python and the EEG data, which are too large to copy.
+
+If it prints STOPPED, read the message. The details are in logs\latest.log
+
+Research prototype. Do not enter real patient details. Not for diagnosis or
+treatment decisions, and not an emergency service.
