@@ -54,9 +54,10 @@ function AuthGate({ children }: { children: React.ReactNode }) {
   React.useEffect(() => {
     if (status === 'restoring') return;
     const onLoginScreen = segments[0] === 'login';
-    if (status === 'unauthenticated' && !onLoginScreen) {
-      router.replace('/login');
-    } else if (status === 'authenticated' && onLoginScreen) {
+    const onPublicScreen = onLoginScreen || segments[0] === 'welcome';
+    if (status === 'unauthenticated' && !onPublicScreen) {
+      router.replace('/welcome');
+    } else if (status === 'authenticated' && onPublicScreen) {
       router.replace(homeFor(session?.role) as never);
     }
   }, [status, session, segments, router]);
@@ -80,6 +81,7 @@ function ThemedChrome() {
       <StatusBar style={theme.name === 'dark' ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="index" />
+        <Stack.Screen name="welcome" />
         <Stack.Screen name="login" />
         <Stack.Screen name="(doctor)" />
         <Stack.Screen name="(parent)" />

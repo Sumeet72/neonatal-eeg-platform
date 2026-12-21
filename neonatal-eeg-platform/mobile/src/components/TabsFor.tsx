@@ -30,7 +30,7 @@ export function TabsFor({ role, tabs, hidden }: { role: AuthRole; tabs: TabSpec[
       </View>
     );
   }
-  if (status !== 'authenticated') return <Redirect href="/login" />;
+  if (status !== 'authenticated') return <Redirect href="/welcome" />;
   if (session?.role !== role) return <Redirect href={homeFor(session?.role) as never} />;
   return (
     <Tabs

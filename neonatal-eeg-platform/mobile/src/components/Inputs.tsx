@@ -15,9 +15,11 @@ interface TextFieldProps extends Omit<TextInputProps, 'style'> {
   label?: string;
   hint?: string;
   error?: string;
+  /** Extra style for the inner text input (e.g. multiline height). */
+  style?: TextInputProps['style'];
 }
 
-export function TextField({ label, hint, error, ...rest }: TextFieldProps) {
+export function TextField({ label, hint, error, style, ...rest }: TextFieldProps) {
   const { colors } = useTokens();
   const [focused, setFocused] = React.useState(false);
   const borderColor = error ? colors.danger : focused ? colors.accent : colors.border;
@@ -52,7 +54,7 @@ export function TextField({ label, hint, error, ...rest }: TextFieldProps) {
             rest.onBlur?.(event);
           }}
           placeholderTextColor={colors.textFaint}
-          style={[styles.input, rest.multiline && styles.multiline, { color: colors.text }]}
+          style={[styles.input, rest.multiline && styles.multiline, { color: colors.text }, style]}
         />
       </View>
       {error ? (

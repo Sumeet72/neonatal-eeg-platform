@@ -95,7 +95,7 @@ function DemoPatientList() {
                 onAction={() => setQuery('')}
               />
             ) : (
-              <EmptyState title="No patients yet" description={live ? 'Accept a parent\'s request on the website first.' : 'The demonstration dataset is empty.'} icon="people-outline" />
+              <EmptyState title="No patients yet" description={live ? 'Parents choose you from their account; their request then appears here.' : 'The demonstration dataset is empty.'} icon="people-outline" />
             )
           }
         />
