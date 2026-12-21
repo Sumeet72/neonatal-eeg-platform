@@ -1,5 +1,6 @@
 /**
- * Entry route — sends the user to sign in, or to the first screen of their account.
+ * Entry route — signed-out people see the welcome screen; signed-in people go
+ * straight to the first screen of their account (doctor, parent or administrator).
  */
 
 import { Redirect } from 'expo-router';
@@ -20,5 +21,5 @@ export default function Index() {
     );
   }
 
-  return <Redirect href={(session ? homeFor(session.role) : '/login') as never} />;
+  return <Redirect href={(session ? homeFor(session.role) : '/welcome') as never} />;
 }

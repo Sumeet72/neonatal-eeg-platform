@@ -3,6 +3,7 @@ import hashlib
 from pathlib import Path
 
 import numpy as np
+from scipy.signal import welch
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
@@ -46,6 +47,26 @@ def signal_snapshot(recording, start, seconds=10):
         {"name": name, "points": row} for name, row in zip(CHANNELS, rows)]}
 
 
+def spectrum_snapshot(recording, start, seconds=30):
+    """Power spectrum (0.5-30 Hz) of each channel and their median, for the report's frequency figure."""
+    try:
+        with open_edf(recording) as reader:
+            start = max(0, min(start, reader.info["duration_seconds"] - 4))
+            data = np.asarray(reader.read(start, seconds)) * 1e6
+            rate = reader.rate
+    except (OSError, ValueError):
+        return None
+    if data.ndim != 2 or data.shape[1] < 4 * rate:
+        return None
+    f, density = welch(data, fs=rate, nperseg=int(4 * rate), detrend="linear", axis=1)
+    keep = (f >= 0.5) & (f <= 30)
+    density = np.maximum(density[:, keep], 1e-6)
+    return {"start": float(start), "frequency_hz": [round(float(x), 3) for x in f[keep]],
+            "channels": {name: [round(float(v), 4) for v in row] for name, row in zip(CHANNELS, density)},
+            "median": [round(float(v), 4) for v in np.median(density, axis=0)],
+            "method": "Welch power spectrum, 4-second segments, signal as recorded"}
+
+
 def draft_text(recording, bands, analysis, start):
     """Sentences made only from measured values. Findings are left for the doctor."""
     length = clock(recording["duration_seconds"])
@@ -81,7 +102,7 @@ def draft_text(recording, bands, analysis, start):
 
 def view(report):
     baby = col("babies").find_one({"_id": report["baby_id"]})
-    return {**out(report, ("analysis", "signal")), "baby_name": baby["full_name"],
+    return {**out(report, ("analysis", "signal", "spectrum")), "baby_name": baby["full_name"],
             "patient_id": baby["patient_id"], "doctor_name": name_of(report["doctor_id"]),
             "section_titles": dict(SECTIONS)}
 
@@ -132,9 +153,11 @@ def start_report(data: Start, user=Depends(doctor_only)):
         "reports", report_no=number("EEG"), version=1, baby_id=baby["_id"], doctor_id=user["_id"],
         recording_id=recording["_id"], status="draft", facts=facts, include_charts=True,
         sections=draft_text(recording, rows, analysis, start), approved_at=None,
-        signal=signal_snapshot(recording, data.start_second), analysis=analysis and {
+        signal=signal_snapshot(recording, data.start_second), spectrum=spectrum_snapshot(recording, start),
+        analysis=analysis and {
             "threshold": analysis["threshold"], "windows": [
-                {k: w[k] for k in ("usable", "probability", "prediction", "end_second")}
+                {k: w[k] for k in ("usable", "probability", "prediction", "start_second", "end_second")
+                 if k in w}
                 for w in analysis["windows"]]})
     audit(user, "report_drafted", "report", report["_id"])
     return view(report)
@@ -230,7 +253,7 @@ def revise(report_id: str, user=Depends(doctor_only)):
     if old["status"] != "approved":
         raise HTTPException(409, "Only the current approved version can be revised.")
     copy = {k: old[k] for k in ("report_no", "baby_id", "recording_id", "facts", "include_charts",
-                                "sections", "signal", "analysis")}
+                                "sections", "signal", "analysis", "spectrum") if k in old}
     try:
         new = insert("reports", version=old["version"] + 1, doctor_id=user["_id"], status="draft",
                      approved_at=None, **copy)

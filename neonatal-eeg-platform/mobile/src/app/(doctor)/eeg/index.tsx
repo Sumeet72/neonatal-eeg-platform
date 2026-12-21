@@ -237,7 +237,13 @@ export default function EegUploadScreen() {
           })}
         </View>
       ) : (
-        <EmptyState icon="people-outline" title="No patients" description={live ? 'Accept a parent\'s request on the website first.' : 'No demonstration patients are available.'} />
+        <EmptyState
+          icon="people-outline"
+          title="No patients"
+          description={live ? 'Open the Patients tab and press Accept on a parent\'s request. The baby then appears here.' : 'No demonstration patients are available.'}
+          actionLabel={live ? 'Go to Patients' : undefined}
+          onAction={live ? () => router.push('/patients') : undefined}
+        />
       )}
 
       {/* Step 2 — file */}

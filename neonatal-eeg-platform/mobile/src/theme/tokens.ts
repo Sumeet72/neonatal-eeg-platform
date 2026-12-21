@@ -1,19 +1,22 @@
 /**
  * NeuroAI mobile design tokens.
  *
- * Visual identity: warm ivory + muted lavender / deep plum (light theme)
- * and deep charcoal-plum surfaces with lavender accents (dark theme).
+ * Visual identity: bright, airy and optimistic — a near-white blue-tinted
+ * canvas (#F8FAFF) with cobalt blue (#4263EB) as the primary action colour,
+ * teal (#18B6A4) as the caring accent and coral (#FF9478) as the warm
+ * highlight, all anchored by deep navy text (#14284B). The dark theme is a
+ * refined deep-navy counterpart using the same role assignments.
  * Token names are semantic and palette-agnostic (primary / accent /
  * highlight) so the brand palette can evolve without touching screens.
  *
- * Contrast notes (light): primaryPressed text on background ≈ 10:1,
- * onPrimary on primaryPressed ≈ 11:1, accentText (plum) on accentSoft
- * (lavender) ≈ 6.8:1. Contrast notes (dark): primary on surface ≈ 7.4:1,
- * onPrimary on primary ≈ 8.8:1, accentText on accentSoft ≈ 6.1:1.
+ * Contrast notes (light): text on background ≈ 15:1, primaryPressed on
+ * surface ≈ 7.5:1, white on primaryPressed ≈ 8.5:1, accentText on
+ * accentSoft ≈ 5.6:1, highlightText on highlightSoft ≈ 5.4:1.
+ * Contrast notes (dark): text on background ≈ 15:1, accentText on
+ * accentSoft ≈ 8:1.
  *
- * Amber marks demonstration content; muted pink is reserved for sparing
- * EEG-related highlights. Green/blue appear only as semantic status
- * colours (e.g. success), never as primary UI colours.
+ * Amber marks demonstration content. Green/red appear only as semantic
+ * status colours (success / danger), never as primary UI colours.
  *
  * This file contains design tokens ONLY. No clinical meaning is attached
  * to any colour, label, or value defined here.
@@ -43,21 +46,21 @@ export interface ThemeColors {
   textMuted: string;
   textFaint: string;
 
-  /** Deep plum — primary actions and identity accents. */
+  /** Cobalt blue — primary actions and identity accents. */
   primary: string;
-  /** Deeper plum for button fills and primary text (AA on surfaces). */
+  /** Deeper cobalt for button fills and primary text (AA on surfaces). */
   primaryPressed: string;
   /** Content rendered on top of primary fills. */
   onPrimary: string;
 
-  /** Muted lavender accent: focus rings, accent borders, icon tints. */
+  /** Teal accent: focus rings, accent borders, icon tints. */
   accent: string;
-  /** Soft lavender surface for icon/avatar backgrounds and info notices. */
+  /** Soft teal surface for icon/avatar backgrounds and info notices. */
   accentSoft: string;
   /** Text/icon colour that sits on accentSoft (AA verified). */
   accentText: string;
 
-  /** Muted pink — EEG-related highlights, used sparingly. */
+  /** Coral — warm highlight, used sparingly. */
   highlight: string;
   highlightSoft: string;
   highlightText: string;
@@ -85,91 +88,91 @@ export interface ThemeColors {
 }
 
 export const lightColors: ThemeColors = {
-  background: '#F7F5F8',
+  background: '#F8FAFF',
   surface: '#FFFFFF',
-  surfaceAlt: '#EFEBF3',
-  surfaceSunken: '#E9E4EE',
+  surfaceAlt: '#EDF2FF',
+  surfaceSunken: '#E4EBFA',
 
-  border: '#E1DBE6',
-  borderStrong: '#CFC6D8',
+  border: '#D8E2F6',
+  borderStrong: '#BECDEC',
 
-  text: '#292630',
-  textMuted: '#6A6375',
-  textFaint: '#756E7E',
+  text: '#14284B',
+  textMuted: '#46597E',
+  textFaint: '#6E80A3',
 
-  primary: '#554466',
-  primaryPressed: '#463653',
+  primary: '#4263EB',
+  primaryPressed: '#2B47C8',
   onPrimary: '#FFFFFF',
 
-  accent: '#A395BD',
-  accentSoft: '#E8E0F0',
-  accentText: '#554466',
+  accent: '#18B6A4',
+  accentSoft: '#D9F5F0',
+  accentText: '#0A6B5F',
 
-  highlight: '#C99BAB',
-  highlightSoft: '#F6E9EE',
-  highlightText: '#9C5675',
+  highlight: '#FF9478',
+  highlightSoft: '#FFE8E0',
+  highlightText: '#A63D22',
 
-  success: '#35714B',
-  successSoft: '#E3EFE7',
-  warning: '#8C5E12',
-  warningSoft: '#FBF1DC',
-  danger: '#B03A52',
-  dangerSoft: '#FBE9ED',
+  success: '#0F7A52',
+  successSoft: '#DCF4E8',
+  warning: '#A15C00',
+  warningSoft: '#FBEEDA',
+  danger: '#C92A2A',
+  dangerSoft: '#FBE3E3',
 
-  mock: '#8A5A00',
-  mockSoft: '#FBF1DC',
-  mockBorder: '#E0C48A',
+  mock: '#8F5B00',
+  mockSoft: '#FAEFD6',
+  mockBorder: '#E0C288',
 
-  chartGrid: '#E1DBE6',
-  chartTrace: '#554466',
-  chartTraceAlt: '#B0789A',
+  chartGrid: '#DCE5F7',
+  chartTrace: '#4263EB',
+  chartTraceAlt: '#18B6A4',
 
-  shadowColor: '#2B2431',
-  overlay: 'rgba(33, 30, 37, 0.45)',
+  shadowColor: '#14284B',
+  overlay: 'rgba(20, 40, 75, 0.45)',
 };
 
 export const darkColors: ThemeColors = {
-  background: '#211E25',
-  surface: '#302A35',
-  surfaceAlt: '#39313F',
-  surfaceSunken: '#282330',
+  background: '#0D1424',
+  surface: '#16203A',
+  surfaceAlt: '#1C2844',
+  surfaceSunken: '#111A30',
 
-  border: '#49414F',
-  borderStrong: '#5C5268',
+  border: '#2A3757',
+  borderStrong: '#3C4B70',
 
-  text: '#F5F1F7',
-  textMuted: '#B9B0C1',
-  textFaint: '#8F8698',
+  text: '#ECF1FE',
+  textMuted: '#A6B4D2',
+  textFaint: '#7A88A8',
 
-  primary: '#C5B8D9',
-  primaryPressed: '#B3A4C9',
-  onPrimary: '#211E25',
+  primary: '#7C9BFF',
+  primaryPressed: '#5F81F5',
+  onPrimary: '#0B1226',
 
-  accent: '#6B5C7D',
-  accentSoft: '#403648',
-  accentText: '#C5B8D9',
+  accent: '#2FD3BD',
+  accentSoft: '#0F3733',
+  accentText: '#66E2D0',
 
-  highlight: '#D4A0B5',
-  highlightSoft: '#3A2A32',
-  highlightText: '#E3B3C6',
+  highlight: '#FFA98F',
+  highlightSoft: '#3E2318',
+  highlightText: '#FFC2AC',
 
-  success: '#7FC79E',
-  successSoft: '#1C3226',
-  warning: '#E5B25F',
-  warningSoft: '#382D15',
-  danger: '#F0899B',
-  dangerSoft: '#3E2028',
+  success: '#4BD1A0',
+  successSoft: '#0C3325',
+  warning: '#F2B65C',
+  warningSoft: '#3A2A0D',
+  danger: '#FF8A80',
+  dangerSoft: '#3E1714',
 
-  mock: '#EFCB7A',
-  mockSoft: '#3A3018',
-  mockBorder: '#6F5A24',
+  mock: '#F3C66B',
+  mockSoft: '#372A0F',
+  mockBorder: '#6E5623',
 
-  chartGrid: '#49414F',
-  chartTrace: '#C5B8D9',
-  chartTraceAlt: '#D4A0B5',
+  chartGrid: '#2A3757',
+  chartTrace: '#8FA8FF',
+  chartTraceAlt: '#3FD9C2',
 
   shadowColor: '#000000',
-  overlay: 'rgba(10, 8, 12, 0.6)',
+  overlay: 'rgba(3, 7, 18, 0.6)',
 };
 
 export const spacing = {

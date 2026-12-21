@@ -48,6 +48,8 @@ export function Button({
   }[variant];
 
   const verticalPadding = size === 'sm' ? spacing.sm : spacing.md + 2;
+  const horizontalPadding = size === 'sm' ? spacing.md : spacing.lg;
+  const minHeight = size === 'sm' ? 40 : 48;
 
   return (
     <Pressable
@@ -60,6 +62,8 @@ export function Button({
           backgroundColor: palette.bg,
           borderColor: palette.border,
           paddingVertical: verticalPadding,
+          paddingHorizontal: horizontalPadding,
+          minHeight,
           opacity: isDisabled ? 0.55 : pressed ? 0.85 : 1,
         },
         fullWidth && styles.fullWidth,
@@ -72,7 +76,7 @@ export function Button({
         ) : icon ? (
           <Ionicons name={icon} size={size === 'sm' ? 15 : 17} color={palette.fg} />
         ) : null}
-        <AppText
+        <AppText center
           style={[styles.label, { color: palette.fg, fontSize: size === 'sm' ? 13.5 : 15 }]}
         >
           {label}
@@ -91,6 +95,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   fullWidth: { alignSelf: 'stretch' },
-  content: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
+  content: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, flexShrink: 1 },
   label: { fontWeight: '700' },
 });

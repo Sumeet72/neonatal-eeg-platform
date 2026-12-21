@@ -30,7 +30,9 @@ function isThemePreference(value: unknown): value is ThemePreference {
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const systemScheme = useColorScheme();
-  const [preference, setPreferenceState] = React.useState<ThemePreference>('system');
+  // Bright light theme by default; users can switch to dark or follow the
+  // system in Settings (the preference is persisted).
+  const [preference, setPreferenceState] = React.useState<ThemePreference>('light');
 
   React.useEffect(() => {
     let cancelled = false;

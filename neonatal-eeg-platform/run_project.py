@@ -514,7 +514,8 @@ def app(args):
         host = "0.0.0.0"
         server_address = f"http://{address}:{url.rsplit(':', 1)[1]}"
         # The app's web preview (Expo, port 8081) may call the server from the browser.
-        extra = {"FRONTEND_ORIGINS": "http://localhost:5173,http://localhost:8081,http://127.0.0.1:8081"}
+        extra = {"FRONTEND_ORIGINS": ",".join(["http://localhost:5173", "http://localhost:8081",
+                                               "http://127.0.0.1:8081", f"http://{address}:8081"])}
         say(f"Server for the phone app: {server_address}\n"
             "Type this address on the app's sign-in screen. The phone and the laptop must use\n"
             "the same Wi-Fi. If Windows asks about network access, tick Private networks and\n"

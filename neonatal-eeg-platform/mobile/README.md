@@ -27,6 +27,11 @@ platform, built with **Expo SDK 57**, **React Native**, **TypeScript** and
 > laptop. "Open the demonstration" still shows the old fictional doctor data,
 > marked DEMONSTRATION DATA.
 >
+> **Look:** Smily's white and cobalt-blue theme (`src/theme/tokens.ts`, light by
+> default), her welcome screen and illustrations (`src/app/welcome.tsx`,
+> `src/components/illustrations/`). EAS has a `development` APK profile; building
+> it needs `npx expo install expo-dev-client` first. Expo Go needs neither.
+>
 > Start it from the project's START.bat, option 7 (see START_HERE.txt).
 > Manual start: `npm install`, then
 > `set EXPO_PUBLIC_SERVER=http://<laptop IP>:<port>` and `npx expo start --lan`.

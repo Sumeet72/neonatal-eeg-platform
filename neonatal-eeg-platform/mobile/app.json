@@ -14,7 +14,7 @@
     "android": {
       "package": "com.neuroai.mobile",
       "adaptiveIcon": {
-        "backgroundColor": "#E8E0F0",
+        "backgroundColor": "#E4EBFA",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -30,12 +30,13 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#554466",
+          "backgroundColor": "#4263EB",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      "expo-sharing"
     ],
     "experiments": {
       "typedRoutes": true,

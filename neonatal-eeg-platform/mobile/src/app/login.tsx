@@ -11,6 +11,8 @@ import * as React from 'react';
 import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 
 import { api, ApiError, normaliseServer, savedServer } from '@/api/client';
+import { useLocalSearchParams } from 'expo-router';
+
 import { useAuth } from '@/auth/AuthProvider';
 import { AppText } from '@/components/AppText';
 import { Disclaimer, NoticeBox } from '@/components/Banner';
@@ -44,7 +46,11 @@ export default function LoginScreen() {
   const { signIn } = useAuth();
 
   const [server, setServer] = React.useState(APP_ENV.defaultServer);
-  const [step, setStep] = React.useState<Step>('login');
+  // START fills in the address by itself; the box shows only when it is missing or the person wants to change it.
+  const [editServer, setEditServer] = React.useState(!APP_ENV.defaultServer);
+  // The welcome screen's "Get started" opens this screen on account creation.
+  const { mode } = useLocalSearchParams<{ mode?: string }>();
+  const [step, setStep] = React.useState<Step>(mode === 'register' ? 'register' : 'login');
   const [role, setRole] = React.useState<'parent' | 'doctor'>('parent');
   const [email, setEmail] = React.useState('');
   const [password, setPassword] = React.useState('');
@@ -62,7 +68,10 @@ export default function LoginScreen() {
 
   React.useEffect(() => {
     savedServer().then((value) => {
-      if (value) setServer((current) => current || value);
+      if (value) {
+        setServer((current) => current || value);
+        setEditServer(false);
+      }
     });
   }, []);
 
@@ -219,18 +228,29 @@ export default function LoginScreen() {
             </NoticeBox>
           ) : null}
 
-          <TextField
-            label="Server address"
-            value={server}
-            onChangeText={setServer}
-            autoCapitalize="none"
-            autoCorrect={false}
-            keyboardType="url"
-            placeholder="192.168.1.5:8000"
-          />
-          <AppText variant="caption" tone="muted">
-            Shown in the START window on the laptop as “Server for the phone app”.
-          </AppText>
+          {editServer || !server ? (
+            <>
+              <TextField
+                label="Server address"
+                value={server}
+                onChangeText={setServer}
+                autoCapitalize="none"
+                autoCorrect={false}
+                keyboardType="url"
+                placeholder="192.168.1.5:8000"
+              />
+              <AppText variant="caption" tone="muted">
+                Shown in the START window on the laptop as “Server for the phone app”.
+              </AppText>
+            </>
+          ) : (
+            <View style={styles.links}>
+              <AppText variant="caption" tone="faint">
+                Connected to the NeuroAI server on the laptop.
+              </AppText>
+              <Button label="Change" variant="ghost" size="sm" fullWidth={false} onPress={() => setEditServer(true)} />
+            </View>
+          )}
 
           {step === 'waiting' ? (
             <>
